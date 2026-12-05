@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.GeckoBrowser" parent="android:Theme.Material.NoActionBar" />
+</resources>

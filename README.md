@@ -1,0 +1,30 @@
+# GeckoBrowser (working title)
+
+Android browser on Mozilla **GeckoView** · Kotlin · Jetpack Compose.
+
+Planned goals: privacy/anonymity (within the bounds of applicable law), ad blocking, optional sync with a desktop version.
+
+## Stage 1 — visual framework (this commit)
+
+- One `GeckoRuntime` (`BrowserApp`), one `GeckoSession` per tab (`engine/TabState`)
+- Tab list + selection in `BrowserViewModel` (survives rotation)
+- Compose UI: bottom address bar, progress line, back / forward / reload-stop, tab counter, menu sheet, tab switcher, private tabs (session-level private mode)
+- Local start page in `app/src/main/assets/start.html`
+- Links from other apps open in a new tab (http/https intent filter)
+- Menu placeholders for the next stages: ad blocking, privacy, sync, settings
+
+### Not done yet (intentionally)
+Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
+
+## Build requirements
+- JDK 17
+- Android SDK with platform 37 and build-tools 36; copy `local.properties.example` to `local.properties` and set `sdk.dir`
+- Gradle 9.6.0 (set in the wrapper; AGP 9.5.1 needs Gradle 9.6.0+)
+- A real arm64 device is recommended (GeckoView is heavy); x86_64 emulator also works
+
+## GeckoView version
+`gradle.properties` -> `geckoviewVersion` is pinned (currently 161.0.20261130185826). Newest releases: https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/
+If Gradle complains that a dependency needs a newer compileSdk / AGP, raise them in `build.gradle.kts` / `app/build.gradle.kts`.
+
+## License note
+GeckoView is MPL 2.0. Choose a license for your own code before publishing.
