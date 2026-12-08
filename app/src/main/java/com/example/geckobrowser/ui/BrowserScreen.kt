@@ -100,6 +100,8 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
         PagePromptDialog(prompt = prompt, host = displayUrl(tab.url).substringBefore('/'))
     }
 
+    tab.filePicker?.let { FilePickerHost(it) }
+
     if (showMenu) {
         MenuSheet(
             isLoading = tab.isLoading,

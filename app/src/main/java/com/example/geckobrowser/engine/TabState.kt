@@ -50,6 +50,10 @@ class TabState(
     var pagePrompt by mutableStateOf<PagePrompt?>(null)
         private set
 
+    /** File picker requested by the page (<input type="file">), if any. */
+    var filePicker by mutableStateOf<FilePickerRequest?>(null)
+        private set
+
     /** Set by the view model: a page asked for a new window. Returns the new tab or null to deny. */
     var onNewTabRequested: ((parent: TabState, uri: String) -> TabState?)? = null
 
@@ -157,6 +161,81 @@ class TabState(
                 }
                 return result
             }
+
+            // <select> dropdowns and menus
+            override fun onChoicePrompt(
+                session: GeckoSession,
+                prompt: PromptDelegate.ChoicePrompt,
+            ): GeckoResult<PromptDelegate.PromptResponse>? {
+                val result = GeckoResult<PromptDelegate.PromptResponse>()
+                val multiple = prompt.type == PromptDelegate.ChoicePrompt.Type.MULTIPLE
+                pagePrompt = PagePrompt.Choice(
+                    prompt.title.orEmpty(),
+                    prompt.message.orEmpty(),
+                    multiple,
+                    flattenChoices(prompt.choices),
+                ) { ids ->
+                    pagePrompt = null
+                    result.complete(
+                        if (ids == null || (ids.isEmpty() && !multiple)) {
+                            prompt.dismiss()
+                        } else if (multiple) {
+                            prompt.confirm(ids.toTypedArray())
+                        } else {
+                            prompt.confirm(ids.first())
+                        }
+                    )
+                }
+                return result
+            }
+
+            // <input type="file">
+            override fun onFilePrompt(
+                session: GeckoSession,
+                prompt: PromptDelegate.FilePrompt,
+            ): GeckoResult<PromptDelegate.PromptResponse>? {
+                val result = GeckoResult<PromptDelegate.PromptResponse>()
+                val multiple = prompt.type == PromptDelegate.FilePrompt.Type.MULTIPLE
+                filePicker = FilePickerRequest(prompt.mimeTypes?.toList().orEmpty(), multiple) { context, uris ->
+                    filePicker = null
+                    result.complete(
+                        when {
+                            uris.isEmpty() -> prompt.dismiss()
+                            multiple -> prompt.confirm(context, uris.toTypedArray())
+                            else -> prompt.confirm(context, uris.first())
+                        }
+                    )
+                }
+                return result
+            }
+
+            // HTTP basic / digest authentication
+            override fun onAuthPrompt(
+                session: GeckoSession,
+                prompt: PromptDelegate.AuthPrompt,
+            ): GeckoResult<PromptDelegate.PromptResponse>? {
+                val result = GeckoResult<PromptDelegate.PromptResponse>()
+                val options = prompt.authOptions
+                val onlyPassword =
+                    (options.flags and PromptDelegate.AuthPrompt.AuthOptions.Flags.ONLY_PASSWORD) != 0
+                pagePrompt = PagePrompt.Auth(
+                    prompt.title.orEmpty(),
+                    prompt.message.orEmpty(),
+                    options.uri.orEmpty(),
+                    onlyPassword,
+                    options.username.orEmpty(),
+                ) { credentials ->
+                    pagePrompt = null
+                    result.complete(
+                        when {
+                            credentials == null -> prompt.dismiss()
+                            onlyPassword -> prompt.confirm(credentials.password)
+                            else -> prompt.confirm(credentials.username, credentials.password)
+                        }
+                    )
+                }
+                return result
+            }
         }
 
         if (openImmediately) {
@@ -168,4 +247,27 @@ class TabState(
     fun load(input: String) = session.loadUri(resolveInput(input))
 
     fun close() = session.close()
+}
+
+/** Turns GeckoView's nested choice tree (groups of options) into a flat list for the dialog. */
+private fun flattenChoices(
+    choices: Array<PromptDelegate.ChoicePrompt.Choice>,
+    depth: Int = 0,
+): List<ChoiceItem> = choices.flatMap { choice ->
+    val children = choice.items
+    if (children != null) {
+        listOf(ChoiceItem(choice.id, choice.label, isHeader = true, depth = depth)) +
+            flattenChoices(children, depth + 1)
+    } else {
+        listOf(
+            ChoiceItem(
+                id = choice.id,
+                label = choice.label,
+                disabled = choice.disabled,
+                selected = choice.selected,
+                separator = choice.separator,
+                depth = depth,
+            )
+        )
+    }
 }

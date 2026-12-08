@@ -18,6 +18,11 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - JS `alert` / `confirm` / `prompt` dialogs
 - Fullscreen video (system bars hidden, Back exits fullscreen)
 
+## Stage 2b-1 — page elements
+- `<select>` dropdowns (single, multiple, groups)
+- File picker for `<input type="file">` (single / multiple)
+- HTTP authentication dialog (login + password)
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 

@@ -26,6 +26,37 @@
 <button onclick="doFullscreen()">Fullscreen on the block below</button>
 <div id="box">Fullscreen block</div>
 
+<h1>Forms</h1>
+<label>Single select<br>
+  <select id="sel" onchange="log('select -> ' + this.value)" style="width:100%;padding:12px;font-size:16px">
+    <option value="">Choose...</option>
+    <option value="apple">Apple</option>
+    <option value="pear">Pear</option>
+    <option value="plum" disabled>Plum (disabled)</option>
+    <optgroup label="Citrus">
+      <option value="lemon">Lemon</option>
+      <option value="orange">Orange</option>
+    </optgroup>
+  </select>
+</label>
+<br><br>
+<label>Multi select<br>
+  <select id="multi" multiple size="1" onchange="log('multi -> ' + Array.from(this.selectedOptions).map(o => o.value).join(','))" style="width:100%;padding:12px;font-size:16px">
+    <option value="red">Red</option>
+    <option value="green">Green</option>
+    <option value="blue">Blue</option>
+  </select>
+</label>
+<br><br>
+<label>File (single)<br>
+  <input type="file" onchange="log('file -> ' + Array.from(this.files).map(f => f.name + ' (' + f.size + ' B)').join(', '))">
+</label>
+<br><br>
+<label>Files (multiple)<br>
+  <input type="file" multiple accept="image/*" onchange="log('files -> ' + Array.from(this.files).map(f => f.name).join(', '))">
+</label>
+<a class="btn" href="https://httpbin.org/basic-auth/user/pass">HTTP login (user / pass)</a>
+
 <div id="out">Results appear here</div>
 
 <script>
