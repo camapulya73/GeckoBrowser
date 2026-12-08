@@ -61,6 +61,12 @@ class TabState(
     var androidPermissionRequest by mutableStateOf<AndroidPermissionRequest?>(null)
         private set
 
+    /** Set by the view model: a page finished loading successfully (history, saving tabs). */
+    var onPageVisited: ((TabState) -> Unit)? = null
+
+    /** Set by the view model: the page title changed. */
+    var onTitleChanged: ((TabState) -> Unit)? = null
+
     /** Set by the view model: the page started a file download. */
     var onDownloadRequested: ((WebResponse) -> Unit)? = null
 
@@ -103,6 +109,7 @@ class TabState(
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
                 isLoading = false
+                if (success) onPageVisited?.invoke(this@TabState)
             }
 
             override fun onProgressChange(session: GeckoSession, progress: Int) {
@@ -113,6 +120,7 @@ class TabState(
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 this@TabState.title = title.orEmpty()
+                onTitleChanged?.invoke(this@TabState)
             }
 
             override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {

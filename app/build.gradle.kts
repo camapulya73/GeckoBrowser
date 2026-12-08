@@ -10,6 +10,7 @@ val geckoviewVersion = providers.gradleProperty("geckoviewVersion").get()
 
 android {
     namespace = "com.example.geckobrowser"
+    // GeckoView requires API 37.2 (a minor SDK release)
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -56,6 +57,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.activity:activity-compose:1.12.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     implementation("org.mozilla.geckoview:geckoview:$geckoviewVersion")
 }

@@ -28,6 +28,12 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Android runtime permission requests when a site feature needs them
 - File downloads saved to the Downloads folder (MediaStore on Android 10+)
 
+## Stage 2c — history, bookmarks, tab restore
+- Local SQLite database (`data/`), accessed only through `BrowserRepository` (can be swapped for Room later)
+- History: one entry per page, search, delete one / clear all; private tabs are never recorded
+- Bookmarks: add/remove from the menu, list screen
+- Open tabs are restored after a restart; private tabs are not saved
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 

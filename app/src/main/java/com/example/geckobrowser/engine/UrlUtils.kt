@@ -29,3 +29,6 @@ fun displayUrl(url: String): String =
 
 /** Text placed into the address bar when the user starts editing. */
 fun editableUrl(url: String): String = if (isInternalPage(url)) "" else url
+
+/** Only real web pages are stored in history and bookmarks. */
+fun isWebUrl(url: String): Boolean = url.startsWith("http://") || url.startsWith("https://")

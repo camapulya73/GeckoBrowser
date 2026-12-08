@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,39 +49,62 @@ import com.example.geckobrowser.engine.BrowserViewModel
 import com.example.geckobrowser.engine.START_PAGE
 import com.example.geckobrowser.engine.TabState
 import com.example.geckobrowser.engine.displayUrl
+import com.example.geckobrowser.engine.isWebUrl
+
+private enum class Screen { Browser, Tabs, History, Bookmarks }
 
 @Composable
 fun BrowserScreen(viewModel: BrowserViewModel) {
-    var showTabs by remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf(Screen.Browser) }
     var showMenu by remember { mutableStateOf(false) }
     val tab = viewModel.selectedTab
 
     FullscreenEffect(tab.isFullscreen)
 
     // The handler declared last has the highest priority.
-    BackHandler(enabled = !showTabs && tab.canGoBack) { tab.session.goBack() }
-    BackHandler(enabled = showTabs) { showTabs = false }
+    BackHandler(enabled = screen == Screen.Browser && tab.canGoBack) { tab.session.goBack() }
+    BackHandler(enabled = screen != Screen.Browser) { screen = Screen.Browser }
     BackHandler(enabled = tab.isFullscreen) { tab.session.exitFullScreen() }
 
-    if (showTabs) {
-        TabSwitcher(
+    when (screen) {
+        Screen.Tabs -> TabSwitcher(
             tabs = viewModel.tabs,
             selectedId = viewModel.selectedId,
-            onSelect = { viewModel.selectTab(it.id); showTabs = false },
+            onSelect = { viewModel.selectTab(it.id); screen = Screen.Browser },
             onClose = viewModel::closeTab,
-            onNewTab = { viewModel.newTab(); showTabs = false },
-            onNewPrivateTab = { viewModel.newTab(private = true); showTabs = false },
-            onDone = { showTabs = false },
+            onNewTab = { viewModel.newTab(); screen = Screen.Browser },
+            onNewPrivateTab = { viewModel.newTab(private = true); screen = Screen.Browser },
+            onDone = { screen = Screen.Browser },
         )
-    } else {
-        Scaffold(
+
+        Screen.History -> {
+            LaunchedEffect(Unit) { viewModel.loadHistory("") }
+            HistoryScreen(
+                items = viewModel.historyItems,
+                query = viewModel.historyQuery,
+                onQueryChange = viewModel::loadHistory,
+                onOpen = { tab.load(it.url); screen = Screen.Browser },
+                onDelete = viewModel::deleteHistoryEntry,
+                onClearAll = viewModel::clearHistory,
+                onBack = { screen = Screen.Browser },
+            )
+        }
+
+        Screen.Bookmarks -> BookmarksScreen(
+            items = viewModel.bookmarks,
+            onOpen = { tab.load(it.url); screen = Screen.Browser },
+            onRemove = viewModel::removeBookmark,
+            onBack = { screen = Screen.Browser },
+        )
+
+        Screen.Browser -> Scaffold(
             bottomBar = {
                 if (!tab.isFullscreen) {
                     BottomBar(
                         tab = tab,
                         tabCount = viewModel.tabs.size,
                         onSubmit = { tab.load(it) },
-                        onTabs = { showTabs = true },
+                        onTabs = { screen = Screen.Tabs },
                         onMenu = { showMenu = true },
                     )
                 }
@@ -95,7 +119,7 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
         }
     }
 
-    // Dialogs (alert / confirm / prompt) requested by the page in the current tab
+    // Dialogs (alert / confirm / prompt / permissions) requested by the page in the current tab
     tab.pagePrompt?.let { prompt ->
         PagePromptDialog(prompt = prompt, host = displayUrl(tab.url).substringBefore('/'))
     }
@@ -106,11 +130,16 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
     if (showMenu) {
         MenuSheet(
             isLoading = tab.isLoading,
+            canBookmark = isWebUrl(tab.url),
+            isBookmarked = viewModel.isBookmarked(tab.url),
             onDismiss = { showMenu = false },
             onNewTab = { viewModel.newTab() },
             onNewPrivateTab = { viewModel.newTab(private = true) },
             onHome = { tab.session.loadUri(START_PAGE) },
             onReload = { if (tab.isLoading) tab.session.stop() else tab.session.reload() },
+            onToggleBookmark = { viewModel.toggleBookmark(tab) },
+            onBookmarks = { screen = Screen.Bookmarks },
+            onHistory = { screen = Screen.History },
         )
     }
 }

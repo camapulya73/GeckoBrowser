@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,11 +30,16 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun MenuSheet(
     isLoading: Boolean,
+    canBookmark: Boolean,
+    isBookmarked: Boolean,
     onDismiss: () -> Unit,
     onNewTab: () -> Unit,
     onNewPrivateTab: () -> Unit,
     onHome: () -> Unit,
     onReload: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onBookmarks: () -> Unit,
+    onHistory: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         fun run(action: () -> Unit): () -> Unit = { action(); onDismiss() }
@@ -43,6 +52,17 @@ fun MenuSheet(
             icon = if (isLoading) Icons.Default.Close else Icons.Default.Refresh,
             onClick = run(onReload),
         )
+
+        HorizontalDivider()
+
+        MenuItem(
+            title = if (isBookmarked) "Remove bookmark" else "Add bookmark",
+            icon = if (isBookmarked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            enabled = canBookmark,
+            onClick = run(onToggleBookmark),
+        )
+        MenuItem("Bookmarks", Icons.Default.Star, onClick = run(onBookmarks))
+        MenuItem("History", Icons.Default.DateRange, onClick = run(onHistory))
 
         HorizontalDivider()
 
