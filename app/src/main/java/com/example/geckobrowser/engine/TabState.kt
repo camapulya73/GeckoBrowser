@@ -4,20 +4,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.PromptDelegate
 import org.mozilla.geckoview.GeckoSessionSettings
 
 /**
  * One browser tab = one GeckoSession + observable state for Compose.
  * Delegate signatures can differ slightly between GeckoView versions;
  * if the compiler complains, use the IDE's "implement members" to see the exact shape.
+ *
+ * @param openImmediately false for tabs created by a page (window.open / target=_blank):
+ *        in that case GeckoView itself opens the session and loads the URL.
  */
 class TabState(
     val id: String,
     runtime: GeckoRuntime,
     initialUrl: String,
     val isPrivate: Boolean,
+    openImmediately: Boolean = true,
 ) {
     val session: GeckoSession = GeckoSession(
         GeckoSessionSettings.Builder()
@@ -37,6 +43,18 @@ class TabState(
         private set
     var canGoForward by mutableStateOf(false)
         private set
+    var isFullscreen by mutableStateOf(false)
+        private set
+
+    /** Dialog (alert/confirm/prompt) currently requested by the page, if any. */
+    var pagePrompt by mutableStateOf<PagePrompt?>(null)
+        private set
+
+    /** Set by the view model: a page asked for a new window. Returns the new tab or null to deny. */
+    var onNewTabRequested: ((parent: TabState, uri: String) -> TabState?)? = null
+
+    /** Set by the view model: the page called window.close(). */
+    var onCloseRequested: ((TabState) -> Unit)? = null
 
     init {
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
@@ -55,6 +73,12 @@ class TabState(
 
             override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
                 this@TabState.canGoForward = canGoForward
+            }
+
+            // target="_blank" links and window.open()
+            override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+                val child = onNewTabRequested?.invoke(this@TabState, uri) ?: return null
+                return GeckoResult.fromValue(child.session)
             }
         }
 
@@ -76,10 +100,69 @@ class TabState(
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 this@TabState.title = title.orEmpty()
             }
+
+            override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+                isFullscreen = fullScreen
+            }
+
+            override fun onCloseRequest(session: GeckoSession) {
+                onCloseRequested?.invoke(this@TabState)
+            }
         }
 
-        session.open(runtime)
-        session.loadUri(initialUrl)
+        session.promptDelegate = object : PromptDelegate {
+            override fun onAlertPrompt(
+                session: GeckoSession,
+                prompt: PromptDelegate.AlertPrompt,
+            ): GeckoResult<PromptDelegate.PromptResponse>? {
+                val result = GeckoResult<PromptDelegate.PromptResponse>()
+                pagePrompt = PagePrompt.Alert(prompt.title.orEmpty(), prompt.message.orEmpty()) {
+                    pagePrompt = null
+                    result.complete(prompt.dismiss())
+                }
+                return result
+            }
+
+            // confirm()
+            override fun onButtonPrompt(
+                session: GeckoSession,
+                prompt: PromptDelegate.ButtonPrompt,
+            ): GeckoResult<PromptDelegate.PromptResponse>? {
+                val result = GeckoResult<PromptDelegate.PromptResponse>()
+                pagePrompt = PagePrompt.Confirm(prompt.title.orEmpty(), prompt.message.orEmpty()) { ok ->
+                    pagePrompt = null
+                    result.complete(
+                        prompt.confirm(
+                            if (ok) PromptDelegate.ButtonPrompt.Type.POSITIVE
+                            else PromptDelegate.ButtonPrompt.Type.NEGATIVE
+                        )
+                    )
+                }
+                return result
+            }
+
+            // prompt()
+            override fun onTextPrompt(
+                session: GeckoSession,
+                prompt: PromptDelegate.TextPrompt,
+            ): GeckoResult<PromptDelegate.PromptResponse>? {
+                val result = GeckoResult<PromptDelegate.PromptResponse>()
+                pagePrompt = PagePrompt.Text(
+                    prompt.title.orEmpty(),
+                    prompt.message.orEmpty(),
+                    prompt.defaultValue.orEmpty(),
+                ) { value ->
+                    pagePrompt = null
+                    result.complete(if (value == null) prompt.dismiss() else prompt.confirm(value))
+                }
+                return result
+            }
+        }
+
+        if (openImmediately) {
+            session.open(runtime)
+            session.loadUri(initialUrl)
+        }
     }
 
     fun load(input: String) = session.loadUri(resolveInput(input))

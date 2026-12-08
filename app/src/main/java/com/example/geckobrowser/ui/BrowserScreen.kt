@@ -1,5 +1,8 @@
 package com.example.geckobrowser.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,16 +32,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.unit.dp
 import com.example.geckobrowser.engine.BrowserViewModel
 import com.example.geckobrowser.engine.START_PAGE
 import com.example.geckobrowser.engine.TabState
+import com.example.geckobrowser.engine.displayUrl
 
 @Composable
 fun BrowserScreen(viewModel: BrowserViewModel) {
@@ -46,8 +55,12 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
     var showMenu by remember { mutableStateOf(false) }
     val tab = viewModel.selectedTab
 
-    BackHandler(enabled = showTabs) { showTabs = false }
+    FullscreenEffect(tab.isFullscreen)
+
+    // The handler declared last has the highest priority.
     BackHandler(enabled = !showTabs && tab.canGoBack) { tab.session.goBack() }
+    BackHandler(enabled = showTabs) { showTabs = false }
+    BackHandler(enabled = tab.isFullscreen) { tab.session.exitFullScreen() }
 
     if (showTabs) {
         TabSwitcher(
@@ -62,13 +75,15 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
     } else {
         Scaffold(
             bottomBar = {
-                BottomBar(
-                    tab = tab,
-                    tabCount = viewModel.tabs.size,
-                    onSubmit = { tab.load(it) },
-                    onTabs = { showTabs = true },
-                    onMenu = { showMenu = true },
-                )
+                if (!tab.isFullscreen) {
+                    BottomBar(
+                        tab = tab,
+                        tabCount = viewModel.tabs.size,
+                        onSubmit = { tab.load(it) },
+                        onTabs = { showTabs = true },
+                        onMenu = { showMenu = true },
+                    )
+                }
             },
         ) { padding ->
             GeckoViewHost(
@@ -78,6 +93,11 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
                     .fillMaxSize(),
             )
         }
+    }
+
+    // Dialogs (alert / confirm / prompt) requested by the page in the current tab
+    tab.pagePrompt?.let { prompt ->
+        PagePromptDialog(prompt = prompt, host = displayUrl(tab.url).substringBefore('/'))
     }
 
     if (showMenu) {
@@ -159,4 +179,31 @@ private fun TabCounter(count: Int) {
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+/** Hides the system bars while a page (e.g. a video) is in fullscreen mode. */
+@Composable
+private fun FullscreenEffect(fullscreen: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(fullscreen) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (fullscreen) {
+            controller?.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+    var ctx: Context? = this
+    while (ctx is ContextWrapper) {
+        if (ctx is Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
 }

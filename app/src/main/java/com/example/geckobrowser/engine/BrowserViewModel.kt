@@ -26,10 +26,37 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         newTab()
     }
 
-    fun newTab(url: String = START_PAGE, private: Boolean = false) {
+    fun newTab(url: String = START_PAGE, private: Boolean = false): TabState {
         val tab = TabState(UUID.randomUUID().toString(), runtime, url, private)
+        register(tab)
         tabs.add(tab)
         selectedId = tab.id
+        return tab
+    }
+
+    /** Hooks a tab up to requests it can make about the tab list (new window, close). */
+    private fun register(tab: TabState) {
+        tab.onNewTabRequested = { parent, uri -> openChildTab(parent, uri) }
+        tab.onCloseRequested = { closeTab(it) }
+    }
+
+    /**
+     * A page asked for a new window. The session is created closed: GeckoView opens it itself
+     * and loads the requested URL into it.
+     */
+    private fun openChildTab(parent: TabState, uri: String): TabState {
+        val child = TabState(
+            id = UUID.randomUUID().toString(),
+            runtime = runtime,
+            initialUrl = uri,
+            isPrivate = parent.isPrivate,
+            openImmediately = false,
+        )
+        register(child)
+        val parentIndex = tabs.indexOf(parent)
+        if (parentIndex >= 0) tabs.add(parentIndex + 1, child) else tabs.add(child)
+        selectedId = child.id
+        return child
     }
 
     fun selectTab(id: String) {

@@ -13,6 +13,11 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Links from other apps open in a new tab (http/https intent filter)
 - Menu placeholders for the next stages: ad blocking, privacy, sync, settings
 
+## Stage 2a — page requests
+- New windows from pages (`target=_blank`, `window.open`) open as new tabs next to the parent; `window.close()` closes the tab
+- JS `alert` / `confirm` / `prompt` dialogs
+- Fullscreen video (system bars hidden, Back exits fullscreen)
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 

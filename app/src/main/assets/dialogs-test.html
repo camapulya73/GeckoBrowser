@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page requests test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  button, a.btn { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 14px; font-size: 16px;
+                  border-radius: 12px; border: 1px solid #8884; background: #8882; color: inherit; text-align: center; text-decoration: none; }
+  #box { height: 120px; margin: 8px 0; border-radius: 12px; background: linear-gradient(135deg,#4f8cff,#9b5cff); color: #fff;
+         display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  #out { white-space: pre-wrap; font-family: monospace; font-size: 14px; padding: 8px; border-radius: 8px; background: #8881; min-height: 80px; }
+</style>
+</head>
+<body>
+<h1>Page requests test</h1>
+
+<button onclick="doAlert()">alert()</button>
+<button onclick="doConfirm()">confirm()</button>
+<button onclick="doPrompt()">prompt()</button>
+<button onclick="doOpen()">window.open(example.com)</button>
+<a class="btn" href="https://example.com" target="_blank">Link with target=_blank</a>
+<button onclick="doFullscreen()">Fullscreen on the block below</button>
+<div id="box">Fullscreen block</div>
+
+<div id="out">Results appear here</div>
+
+<script>
+  const out = document.getElementById('out');
+  function log(t) { out.textContent = t + '\n' + out.textContent; }
+  function doAlert() { alert('Hello from alert()'); log('alert() closed'); }
+  function doConfirm() { const r = confirm('Do you confirm this?'); log('confirm() -> ' + r); }
+  function doPrompt() { const r = prompt('Enter some text:', 'test'); log('prompt() -> ' + JSON.stringify(r)); }
+  function doOpen() { const w = window.open('https://example.com'); log('window.open -> ' + (w ? 'opened' : 'blocked')); }
+  function doFullscreen() {
+    const el = document.getElementById('box');
+    if (el.requestFullscreen) el.requestFullscreen().catch(e => log('fullscreen error: ' + e));
+    else log('Fullscreen API not available');
+  }
+  document.addEventListener('fullscreenchange', () => log('fullscreen: ' + !!document.fullscreenElement));
+</script>
+</body>
+</html>

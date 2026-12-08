@@ -12,7 +12,8 @@ fun resolveInput(raw: String): String {
     val s = raw.trim()
     return when {
         s.isEmpty() -> START_PAGE
-        s.startsWith("http://") || s.startsWith("https://") || s.startsWith("about:") -> s
+        s.startsWith("http://") || s.startsWith("https://") || s.startsWith("about:") ||
+            s.startsWith("resource://") || s.startsWith("data:") -> s
         !s.contains(' ') && (s.contains('.') || s.startsWith("localhost")) -> "https://$s"
         else -> SEARCH_URL + Uri.encode(s)
     }
