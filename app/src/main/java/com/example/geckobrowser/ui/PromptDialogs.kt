@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.geckobrowser.engine.AndroidPermissionRequest
 import com.example.geckobrowser.engine.ChoiceItem
 import com.example.geckobrowser.engine.Credentials
 import com.example.geckobrowser.engine.FilePickerRequest
@@ -82,6 +83,14 @@ fun PagePromptDialog(prompt: PagePrompt, host: String) {
         is PagePrompt.Choice -> ChoiceDialog(prompt)
 
         is PagePrompt.Auth -> AuthDialog(prompt, host)
+
+        is PagePrompt.SitePermission -> AlertDialog(
+            onDismissRequest = { prompt.onResult(false) },
+            title = { Text(prompt.host.ifBlank { "This site" }) },
+            text = { Text("wants to ${prompt.what}.") },
+            confirmButton = { TextButton(onClick = { prompt.onResult(true) }) { Text("Allow") } },
+            dismissButton = { TextButton(onClick = { prompt.onResult(false) }) { Text("Block") } },
+        )
     }
 }
 
@@ -210,5 +219,18 @@ fun FilePickerHost(request: FilePickerRequest) {
 
     LaunchedEffect(request) {
         if (request.multiple) multi.launch(types) else single.launch(types)
+    }
+}
+
+/** Asks Android for the system permissions (location, camera, microphone) a site feature needs. */
+@Composable
+fun AndroidPermissionHost(request: AndroidPermissionRequest) {
+    // Location is fine with either "precise" or "approximate"; camera + mic need all of them.
+    val anyIsEnough = request.permissions.all { it.startsWith("android.permission.ACCESS_") }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        request.onResult(if (anyIsEnough) results.values.any { it } else results.values.all { it })
+    }
+    LaunchedEffect(request) {
+        launcher.launch(request.permissions.toTypedArray())
     }
 }

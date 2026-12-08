@@ -36,6 +36,15 @@ sealed interface PagePrompt {
         val onResult: (List<String>?) -> Unit,
     ) : PagePrompt
 
+    /** A site asks to use something sensitive (location, camera, microphone, protected content). */
+    class SitePermission(
+        override val title: String,
+        override val message: String,
+        val host: String,
+        val what: String,
+        val onResult: (Boolean) -> Unit,
+    ) : PagePrompt
+
     /** HTTP authentication (login + password requested by the server). */
     class Auth(
         override val title: String,
@@ -65,4 +74,10 @@ class FilePickerRequest(
     val mimeTypes: List<String>,
     val multiple: Boolean,
     val onResult: (Context, List<Uri>) -> Unit,
+)
+
+/** Android runtime permissions (location, camera, mic) that the UI must request from the system. */
+class AndroidPermissionRequest(
+    val permissions: List<String>,
+    val onResult: (Boolean) -> Unit,
 )

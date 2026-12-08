@@ -101,6 +101,7 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
     }
 
     tab.filePicker?.let { FilePickerHost(it) }
+    tab.androidPermissionRequest?.let { AndroidPermissionHost(it) }
 
     if (showMenu) {
         MenuSheet(

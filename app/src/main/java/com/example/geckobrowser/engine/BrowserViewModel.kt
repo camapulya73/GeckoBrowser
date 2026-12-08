@@ -38,6 +38,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     private fun register(tab: TabState) {
         tab.onNewTabRequested = { parent, uri -> openChildTab(parent, uri) }
         tab.onCloseRequested = { closeTab(it) }
+        tab.onDownloadRequested = { response -> Downloader.save(getApplication(), response) }
     }
 
     /**

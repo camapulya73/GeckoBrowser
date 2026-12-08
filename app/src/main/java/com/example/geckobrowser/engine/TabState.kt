@@ -1,5 +1,6 @@
 package com.example.geckobrowser.engine
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,8 +8,10 @@ import androidx.compose.runtime.setValue
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import org.mozilla.geckoview.GeckoSession.PromptDelegate
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.WebResponse
 
 /**
  * One browser tab = one GeckoSession + observable state for Compose.
@@ -53,6 +56,13 @@ class TabState(
     /** File picker requested by the page (<input type="file">), if any. */
     var filePicker by mutableStateOf<FilePickerRequest?>(null)
         private set
+
+    /** Android runtime permissions (location, camera, mic) waiting for the system dialog. */
+    var androidPermissionRequest by mutableStateOf<AndroidPermissionRequest?>(null)
+        private set
+
+    /** Set by the view model: the page started a file download. */
+    var onDownloadRequested: ((WebResponse) -> Unit)? = null
 
     /** Set by the view model: a page asked for a new window. Returns the new tab or null to deny. */
     var onNewTabRequested: ((parent: TabState, uri: String) -> TabState?)? = null
@@ -111,6 +121,11 @@ class TabState(
 
             override fun onCloseRequest(session: GeckoSession) {
                 onCloseRequested?.invoke(this@TabState)
+            }
+
+            // File downloads
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+                onDownloadRequested?.invoke(response)
             }
         }
 
@@ -238,6 +253,82 @@ class TabState(
             }
         }
 
+        session.permissionDelegate = object : PermissionDelegate {
+            // Android system permissions needed by a site feature (location, camera, microphone)
+            override fun onAndroidPermissionsRequest(
+                session: GeckoSession,
+                permissions: Array<String>?,
+                callback: PermissionDelegate.Callback,
+            ) {
+                val list = permissions?.toList().orEmpty()
+                if (list.isEmpty()) {
+                    callback.reject()
+                    return
+                }
+                androidPermissionRequest = AndroidPermissionRequest(list) { granted ->
+                    androidPermissionRequest = null
+                    if (granted) callback.grant() else callback.reject()
+                }
+            }
+
+            // Location, protected content, notifications, autoplay, storage
+            override fun onContentPermissionRequest(
+                session: GeckoSession,
+                perm: PermissionDelegate.ContentPermission,
+            ): GeckoResult<Int>? {
+                val allow = GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                val deny = GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_DENY)
+                val host = hostOf(perm.uri)
+
+                val what = when (perm.permission) {
+                    PermissionDelegate.PERMISSION_GEOLOCATION -> "know your location"
+                    PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> "play protected (DRM) content"
+                    PermissionDelegate.PERMISSION_PERSISTENT_STORAGE ->
+                        return if (isPrivate) deny else allow
+                    PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> return allow
+                    // Site notifications, audible autoplay and everything else: blocked for now
+                    else -> return deny
+                }
+
+                SitePermissions.get(host, perm.permission)?.let { return if (it) allow else deny }
+
+                val result = GeckoResult<Int>()
+                pagePrompt = PagePrompt.SitePermission("", "", host, what) { allowed ->
+                    pagePrompt = null
+                    SitePermissions.remember(host, perm.permission, allowed)
+                    result.complete(
+                        if (allowed) PermissionDelegate.ContentPermission.VALUE_ALLOW
+                        else PermissionDelegate.ContentPermission.VALUE_DENY
+                    )
+                }
+                return result
+            }
+
+            // Camera and microphone
+            override fun onMediaPermissionRequest(
+                session: GeckoSession,
+                uri: String,
+                video: Array<PermissionDelegate.MediaSource>?,
+                audio: Array<PermissionDelegate.MediaSource>?,
+                callback: PermissionDelegate.MediaCallback,
+            ) {
+                val what = when {
+                    video != null && audio != null -> "use your camera and microphone"
+                    video != null -> "use your camera"
+                    audio != null -> "use your microphone"
+                    else -> {
+                        callback.reject()
+                        return
+                    }
+                }
+                pagePrompt = PagePrompt.SitePermission("", "", hostOf(uri), what) { allowed ->
+                    pagePrompt = null
+                    if (allowed) callback.grant(video?.firstOrNull(), audio?.firstOrNull())
+                    else callback.reject()
+                }
+            }
+        }
+
         if (openImmediately) {
             session.open(runtime)
             session.loadUri(initialUrl)
@@ -271,3 +362,5 @@ private fun flattenChoices(
         )
     }
 }
+
+private fun hostOf(uri: String): String = Uri.parse(uri).host ?: uri

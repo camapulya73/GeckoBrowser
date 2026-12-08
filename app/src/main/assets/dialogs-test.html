@@ -57,6 +57,17 @@
 </label>
 <a class="btn" href="https://httpbin.org/basic-auth/user/pass">HTTP login (user / pass)</a>
 
+<h1>Permissions</h1>
+<button onclick="doGeo()">Geolocation (needs https page)</button>
+<button onclick="doCam()">Camera + microphone (needs https page)</button>
+<a class="btn" href="https://mozilla.github.io/webrtc-landing/gum_test.html">Camera/mic test page (https)</a>
+<a class="btn" href="https://browserleaks.com/geo">Geolocation test page (https)</a>
+
+<h1>Downloads</h1>
+<a class="btn" href="data:text/plain;base64,SGVsbG8gZnJvbSBHZWNrb0Jyb3dzZXIh" download="hello.txt">Download hello.txt (data URL)</a>
+<button onclick="doBlobDownload()">Download from a Blob</button>
+<a class="btn" href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" download>Download dummy.pdf (https)</a>
+
 <div id="out">Results appear here</div>
 
 <script>
@@ -70,6 +81,26 @@
     const el = document.getElementById('box');
     if (el.requestFullscreen) el.requestFullscreen().catch(e => log('fullscreen error: ' + e));
     else log('Fullscreen API not available');
+  }
+  function doGeo() {
+    if (!navigator.geolocation) { log('geolocation not available'); return; }
+    navigator.geolocation.getCurrentPosition(
+      p => log('geo -> ' + p.coords.latitude.toFixed(2) + ', ' + p.coords.longitude.toFixed(2)),
+      e => log('geo error -> ' + e.message));
+  }
+  function doCam() {
+    if (!navigator.mediaDevices) { log('mediaDevices not available (needs https)'); return; }
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      .then(st => { log('camera+mic -> granted'); st.getTracks().forEach(t => t.stop()); })
+      .catch(e => log('camera+mic error -> ' + e.name));
+  }
+  function doBlobDownload() {
+    const blob = new Blob(['Hello from a Blob'], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'blob.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    log('blob download started');
   }
   document.addEventListener('fullscreenchange', () => log('fullscreen: ' + !!document.fullscreenElement));
 </script>

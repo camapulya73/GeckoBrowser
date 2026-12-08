@@ -23,6 +23,11 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - File picker for `<input type="file">` (single / multiple)
 - HTTP authentication dialog (login + password)
 
+## Stage 2b-2 — permissions and downloads
+- Site permission prompts: location, camera, microphone, DRM (answers remembered until the app restarts); site notifications blocked
+- Android runtime permission requests when a site feature needs them
+- File downloads saved to the Downloads folder (MediaStore on Android 10+)
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 
