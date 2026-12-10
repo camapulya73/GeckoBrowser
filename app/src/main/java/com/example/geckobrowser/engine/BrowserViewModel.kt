@@ -27,6 +27,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repository = BrowserRepository(BrowserDatabase(app))
 
+    val adBlocker = AdBlocker(app)
+
     // One thread for all database work: writes are executed in the order they were requested.
     private val dbExecutor = Executors.newSingleThreadExecutor()
     private val dbDispatcher = dbExecutor.asCoroutineDispatcher()
@@ -51,6 +53,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     init {
         restoreTabs()
         refreshBookmarks()
+        adBlocker.install(runtime) { tabs.forEach(adBlocker::attach) }
     }
 
     // ---------- tabs ----------
@@ -93,6 +96,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             persistTabs()
         }
         tab.onTitleChanged = { updateHistoryTitle(it) }
+        tab.onPageStarted = { adBlocker.attach(it) }
+        adBlocker.attach(tab)
     }
 
     /**

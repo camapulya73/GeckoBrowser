@@ -34,6 +34,12 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Bookmarks: add/remove from the menu, list screen
 - Open tabs are restored after a restart; private tabs are not saved
 
+## Stage 3 — own ad blocker
+- GeckoView gives apps no way to intercept requests, so the engine is our own bundled WebExtension (`app/src/main/assets/adblock/`)
+- Network blocking by domain lists (`lists/domains.txt`; hosts / plain domain / `||domain^` formats, `@@||` exceptions), cosmetic hiding of ad containers
+- Global switch and per-site exception in the menu, counter of blocked requests next to the address bar
+- Works in private tabs too
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 

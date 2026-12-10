@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -19,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,6 +42,12 @@ fun MenuSheet(
     onToggleBookmark: () -> Unit,
     onBookmarks: () -> Unit,
     onHistory: () -> Unit,
+    adBlockEnabled: Boolean,
+    adBlockedCount: Int,
+    canToggleSite: Boolean,
+    siteAllowlisted: Boolean,
+    onToggleAdBlock: () -> Unit,
+    onToggleSite: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         fun run(action: () -> Unit): () -> Unit = { action(); onDismiss() }
@@ -67,7 +75,20 @@ fun MenuSheet(
         HorizontalDivider()
 
         // Placeholders for the next stages of the project
-        MenuItem("Ad blocking", Icons.Default.Info, subtitle = "Coming soon", enabled = false)
+        MenuItem(
+            title = "Ad blocker",
+            icon = Icons.Default.Lock,
+            subtitle = if (adBlockedCount > 0) "$adBlockedCount blocked on this page" else null,
+            onClick = onToggleAdBlock,
+            trailing = { Switch(checked = adBlockEnabled, onCheckedChange = null) },
+        )
+        MenuItem(
+            title = "Ad blocker on this site",
+            icon = Icons.Default.Lock,
+            enabled = adBlockEnabled && canToggleSite,
+            onClick = onToggleSite,
+            trailing = { Switch(checked = !siteAllowlisted, onCheckedChange = null, enabled = adBlockEnabled && canToggleSite) },
+        )
         MenuItem("Privacy & tracking protection", Icons.Default.Info, subtitle = "Coming soon", enabled = false)
         MenuItem("Sync with desktop", Icons.Default.Info, subtitle = "Coming soon", enabled = false)
         MenuItem("Settings", Icons.Default.Settings, subtitle = "Coming soon", enabled = false)
@@ -83,11 +104,13 @@ private fun MenuItem(
     subtitle: String? = null,
     enabled: Boolean = true,
     onClick: () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = trailing,
         modifier = Modifier
             .alpha(if (enabled) 1f else 0.5f)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),

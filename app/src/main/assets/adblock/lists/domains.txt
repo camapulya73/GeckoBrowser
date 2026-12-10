@@ -1,0 +1,82 @@
+! GeckoBrowser ad blocker - starter domain list.
+! Replace or extend it with any public list in hosts / domain / ||domain^ format.
+! A domain also blocks all of its subdomains. Lines starting with @@|| are exceptions.
+
+! --- Google ads ---
+doubleclick.net
+googlesyndication.com
+googleadservices.com
+googletagservices.com
+adservice.google.com
+2mdn.net
+admob.com
+adsense.com
+
+! --- Large ad networks / exchanges ---
+adnxs.com
+adsrvr.org
+advertising.com
+adform.net
+adition.com
+amazon-adsystem.com
+bidswitch.net
+casalemedia.com
+contextweb.com
+criteo.com
+criteo.net
+gumgum.com
+indexww.com
+lijit.com
+media.net
+mediavine.com
+openx.net
+pubmatic.com
+rubiconproject.com
+serving-sys.com
+sharethrough.com
+smartadserver.com
+smaato.net
+spotxchange.com
+teads.tv
+triplelift.com
+yieldmo.com
+33across.com
+moatads.com
+adsafeprotected.com
+adcolony.com
+
+! --- Native ads / recommendation widgets ---
+taboola.com
+outbrain.com
+mgid.com
+revcontent.com
+zedo.com
+
+! --- Pop-ups, redirects, adult ad networks ---
+popads.net
+popcash.net
+propellerads.com
+exoclick.com
+juicyads.com
+trafficjunky.net
+adsterra.com
+hilltopads.net
+
+! --- Social network ads ---
+ads-twitter.com
+ads.linkedin.com
+ads.pinterest.com
+ads.tiktok.com
+an.facebook.com
+
+! --- Russian-language ad networks ---
+an.yandex.ru
+yabs.yandex.ru
+bs.yandex.ru
+awaps.yandex.net
+yandexadexchange.net
+adfox.ru
+adfox.yandex.ru
+adriver.ru
+begun.ru
+ad.mail.ru

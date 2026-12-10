@@ -37,6 +37,7 @@ fun AddressBar(
     isPrivate: Boolean,
     onSubmit: (String) -> Unit,
     modifier: Modifier = Modifier,
+    blockedCount: Int = 0,
 ) {
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
@@ -100,6 +101,15 @@ fun AddressBar(
                                 field = TextFieldValue(full, selection = TextRange(0, full.length))
                             }
                         },
+                )
+            }
+            // Number of ads / trackers blocked on this page
+            if (blockedCount > 0 && !focused) {
+                Text(
+                    text = "\uD83D\uDEE1 $blockedCount",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
         }

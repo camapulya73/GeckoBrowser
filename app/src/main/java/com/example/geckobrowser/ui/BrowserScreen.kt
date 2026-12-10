@@ -50,6 +50,7 @@ import com.example.geckobrowser.engine.START_PAGE
 import com.example.geckobrowser.engine.TabState
 import com.example.geckobrowser.engine.displayUrl
 import com.example.geckobrowser.engine.isWebUrl
+import com.example.geckobrowser.engine.siteHost
 
 private enum class Screen { Browser, Tabs, History, Bookmarks }
 
@@ -140,6 +141,12 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
             onToggleBookmark = { viewModel.toggleBookmark(tab) },
             onBookmarks = { screen = Screen.Bookmarks },
             onHistory = { screen = Screen.History },
+            adBlockEnabled = viewModel.adBlocker.enabled,
+            adBlockedCount = tab.blockedCount,
+            canToggleSite = isWebUrl(tab.url),
+            siteAllowlisted = viewModel.adBlocker.isSiteAllowlisted(siteHost(tab.url)),
+            onToggleAdBlock = { viewModel.adBlocker.updateEnabled(!viewModel.adBlocker.enabled) },
+            onToggleSite = { viewModel.adBlocker.toggleSite(siteHost(tab.url)) },
         )
     }
 }
@@ -167,7 +174,12 @@ private fun BottomBar(
                 Spacer(Modifier.height(2.dp))
             }
 
-            AddressBar(url = tab.url, isPrivate = tab.isPrivate, onSubmit = onSubmit)
+            AddressBar(
+                url = tab.url,
+                isPrivate = tab.isPrivate,
+                onSubmit = onSubmit,
+                blockedCount = tab.blockedCount,
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

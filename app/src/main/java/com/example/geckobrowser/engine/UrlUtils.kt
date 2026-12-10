@@ -32,3 +32,6 @@ fun editableUrl(url: String): String = if (isInternalPage(url)) "" else url
 
 /** Only real web pages are stored in history and bookmarks. */
 fun isWebUrl(url: String): Boolean = url.startsWith("http://") || url.startsWith("https://")
+
+/** Host part of a URL ("" if there is none). */
+fun siteHost(url: String): String = Uri.parse(url).host.orEmpty()

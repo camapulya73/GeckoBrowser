@@ -49,6 +49,17 @@ class TabState(
     var isFullscreen by mutableStateOf(false)
         private set
 
+    /** Requests blocked by the ad blocker on the current page. */
+    var blockedCount by mutableIntStateOf(0)
+        private set
+
+    /** True once the ad blocker extension has been connected to this tab's session. */
+    var adBlockAttached = false
+
+    fun updateBlockedCount(count: Int) {
+        blockedCount = count
+    }
+
     /** Dialog (alert/confirm/prompt) currently requested by the page, if any. */
     var pagePrompt by mutableStateOf<PagePrompt?>(null)
         private set
@@ -60,6 +71,9 @@ class TabState(
     /** Android runtime permissions (location, camera, mic) waiting for the system dialog. */
     var androidPermissionRequest by mutableStateOf<AndroidPermissionRequest?>(null)
         private set
+
+    /** Set by the view model: a page started loading (the session is open by now). */
+    var onPageStarted: ((TabState) -> Unit)? = null
 
     /** Set by the view model: a page finished loading successfully (history, saving tabs). */
     var onPageVisited: ((TabState) -> Unit)? = null
@@ -105,6 +119,8 @@ class TabState(
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 isLoading = true
+                blockedCount = 0
+                onPageStarted?.invoke(this@TabState)
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {

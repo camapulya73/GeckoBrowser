@@ -16,6 +16,7 @@ class BrowserApp : Application() {
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val settings = GeckoRuntimeSettings.Builder()
             .remoteDebuggingEnabled(debuggable)
+            .consoleOutput(debuggable) // extension console.log -> logcat (debug builds only)
             .build()
         GeckoRuntime.create(this, settings)
     }
