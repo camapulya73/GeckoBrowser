@@ -3,6 +3,7 @@ package com.example.geckobrowser.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +53,7 @@ import com.example.geckobrowser.engine.displayUrl
 import com.example.geckobrowser.engine.isWebUrl
 import com.example.geckobrowser.engine.siteHost
 
-private enum class Screen { Browser, Tabs, History, Bookmarks }
+private enum class Screen { Browser, Tabs, History, Bookmarks, Settings }
 
 @Composable
 fun BrowserScreen(viewModel: BrowserViewModel) {
@@ -61,6 +62,7 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
     val tab = viewModel.selectedTab
 
     FullscreenEffect(tab.isFullscreen)
+    SecureWindowEffect(viewModel.privacy.blockPrivateScreenshots && tab.isPrivate)
 
     // The handler declared last has the highest priority.
     BackHandler(enabled = screen == Screen.Browser && tab.canGoBack) { tab.session.goBack() }
@@ -90,6 +92,13 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
                 onBack = { screen = Screen.Browser },
             )
         }
+
+        Screen.Settings -> SettingsScreen(
+            privacy = viewModel.privacy,
+            adBlocker = viewModel.adBlocker,
+            onClearData = viewModel::clearBrowsingData,
+            onBack = { screen = Screen.Browser },
+        )
 
         Screen.Bookmarks -> BookmarksScreen(
             items = viewModel.bookmarks,
@@ -147,6 +156,7 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
             siteAllowlisted = viewModel.adBlocker.isSiteAllowlisted(siteHost(tab.url)),
             onToggleAdBlock = { viewModel.adBlocker.updateEnabled(!viewModel.adBlocker.enabled) },
             onToggleSite = { viewModel.adBlocker.toggleSite(siteHost(tab.url)) },
+            onSettings = { screen = Screen.Settings },
         )
     }
 }
@@ -250,4 +260,15 @@ private fun Context.findActivity(): Activity? {
         ctx = ctx.baseContext
     }
     return null
+}
+
+/** Private tabs: forbid screenshots, screen recording and the preview in the recent-apps list. */
+@Composable
+private fun SecureWindowEffect(secure: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(secure) {
+        val window = view.context.findActivity()?.window
+        if (secure) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
 }

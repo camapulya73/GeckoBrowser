@@ -48,6 +48,7 @@ fun MenuSheet(
     siteAllowlisted: Boolean,
     onToggleAdBlock: () -> Unit,
     onToggleSite: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         fun run(action: () -> Unit): () -> Unit = { action(); onDismiss() }
@@ -89,9 +90,8 @@ fun MenuSheet(
             onClick = onToggleSite,
             trailing = { Switch(checked = !siteAllowlisted, onCheckedChange = null, enabled = adBlockEnabled && canToggleSite) },
         )
-        MenuItem("Privacy & tracking protection", Icons.Default.Info, subtitle = "Coming soon", enabled = false)
         MenuItem("Sync with desktop", Icons.Default.Info, subtitle = "Coming soon", enabled = false)
-        MenuItem("Settings", Icons.Default.Settings, subtitle = "Coming soon", enabled = false)
+        MenuItem("Settings", Icons.Default.Settings, subtitle = "Privacy, tracking protection, data", onClick = run(onSettings))
 
         Spacer(Modifier.height(16.dp))
     }

@@ -1,6 +1,7 @@
 package com.example.geckobrowser.engine
 
 import android.app.Application
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import com.example.geckobrowser.data.BrowserDatabase
 import com.example.geckobrowser.data.BrowserRepository
 import com.example.geckobrowser.data.HistoryEntry
 import com.example.geckobrowser.data.SavedTab
+import org.mozilla.geckoview.StorageController
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +30,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = BrowserRepository(BrowserDatabase(app))
 
     val adBlocker = AdBlocker(app)
+
+    val privacy: PrivacySettings get() = getApplication<BrowserApp>().privacy
 
     // One thread for all database work: writes are executed in the order they were requested.
     private val dbExecutor = Executors.newSingleThreadExecutor()
@@ -251,6 +255,32 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         refreshBookmarks()
+    }
+
+    // ---------- privacy ----------
+
+    /** "Clear browsing data": history is ours, cookies / cache / permissions belong to the engine. */
+    fun clearBrowsingData(options: ClearOptions) {
+        val app = getApplication<Application>()
+        var flags = 0L
+        if (options.cookies) {
+            flags = flags or StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.DOM_STORAGES
+        }
+        if (options.cache) flags = flags or StorageController.ClearFlags.ALL_CACHES
+        if (options.permissions) {
+            flags = flags or StorageController.ClearFlags.PERMISSIONS
+            SitePermissions.clear()
+        }
+        if (options.history) clearHistory()
+
+        if (flags != 0L) {
+            runtime.storageController.clearData(flags).accept(
+                { Toast.makeText(app, "Browsing data cleared", Toast.LENGTH_SHORT).show() },
+                { Toast.makeText(app, "Could not clear all data", Toast.LENGTH_SHORT).show() },
+            )
+        } else if (options.history) {
+            Toast.makeText(app, "History cleared", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onCleared() {

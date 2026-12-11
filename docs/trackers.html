@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracker protection test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 640px; }
+  h1 { font-size: 20px; }
+  p { font-size: 15px; line-height: 1.4; }
+  button { width: 100%; padding: 14px; font-size: 16px; margin: 8px 0; border-radius: 12px; border: 1px solid #8884; background: #8882; color: inherit; }
+  #out { white-space: pre-wrap; font-family: monospace; font-size: 13px; padding: 8px; border-radius: 8px; background: #8881; min-height: 40px; }
+</style>
+</head>
+<body>
+<h1>Tracker protection test</h1>
+<p>Tries to load well-known analytics / tracking scripts. Run it once for each protection level (Settings &rarr; Tracking protection: Off, Standard, Strict) and compare the totals. Use a normal tab, not a private one.</p>
+<button onclick="run()">Run test</button>
+<div id="out">Press the button</div>
+
+<script>
+  const control = ['https://www.wikipedia.org/favicon.ico', 'https://example.com/'];
+  const trackers = [
+    'https://www.google-analytics.com/analytics.js',
+    'https://www.googletagmanager.com/gtm.js?id=GTM-XXXX',
+    'https://connect.facebook.net/en_US/fbevents.js',
+    'https://bat.bing.com/bat.js',
+    'https://snap.licdn.com/li.lms-analytics/insight.min.js',
+    'https://analytics.tiktok.com/i18n/pixel/events.js',
+    'https://static.hotjar.com/c/hotjar-1.js',
+    'https://cdn.segment.com/analytics.js/v1/test/analytics.min.js',
+    'https://api.mixpanel.com/track',
+    'https://mc.yandex.ru/metrika/tag.js',
+    'https://counter.yadro.ru/hit',
+    'https://top-fwz1.mail.ru/counter'
+  ];
+
+  async function probe(url) {
+    const t0 = performance.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      await fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ctrl.signal });
+      clearTimeout(timer);
+      return 'reachable (' + Math.round(performance.now() - t0) + ' ms)';
+    } catch (e) {
+      clearTimeout(timer);
+      return (e.name === 'AbortError' ? 'timeout' : 'BLOCKED / failed') + ' (' + Math.round(performance.now() - t0) + ' ms)';
+    }
+  }
+
+  async function run() {
+    const out = document.getElementById('out');
+    out.textContent = 'Running...\n';
+    for (const u of control) out.textContent += 'control  ' + new URL(u).host + ': ' + await probe(u) + '\n';
+    let blocked = 0;
+    for (const u of trackers) {
+      const r = await probe(u);
+      if (r.startsWith('BLOCKED')) blocked++;
+      out.textContent += 'tracker  ' + new URL(u).host + ': ' + r + '\n';
+    }
+    out.textContent += '\nBlocked ' + blocked + ' of ' + trackers.length + ' trackers.';
+  }
+</script>
+</body>
+</html>

@@ -40,6 +40,13 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Global switch and per-site exception in the menu, counter of blocked requests next to the address bar
 - Works in private tabs too
 
+## Stage 4 — privacy
+- Settings screen (menu -> Settings)
+- Tracking protection levels Off / Standard / Strict (built-in Gecko protection: trackers, social, cryptominers, fingerprinting scripts in Strict)
+- Optional: block all third-party cookies, HTTPS-only mode, no screenshots in private tabs
+- "Clear browsing data": history, cookies and site data, cache, site permissions
+- No network anonymisation features (proxy / VPN) yet
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 
