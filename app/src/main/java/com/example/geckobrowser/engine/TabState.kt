@@ -27,12 +27,20 @@ class TabState(
     initialUrl: String,
     val isPrivate: Boolean,
     openImmediately: Boolean = true,
+    trackingProtection: Boolean = true,
 ) {
     val session: GeckoSession = GeckoSession(
         GeckoSessionSettings.Builder()
             .usePrivateMode(isPrivate)
+            // Tracking protection must also be switched on for every session, not only in the runtime
+            .useTrackingProtection(trackingProtection)
             .build()
     )
+
+    /** Turns tracking protection on or off for the pages of this tab. */
+    fun setTrackingProtection(enabled: Boolean) {
+        session.settings.setUseTrackingProtection(enabled)
+    }
 
     var url by mutableStateOf(initialUrl)
         private set

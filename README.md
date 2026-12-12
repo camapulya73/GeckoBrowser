@@ -45,6 +45,7 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Tracking protection levels Off / Standard / Strict (built-in Gecko protection: trackers, social, cryptominers, fingerprinting scripts in Strict)
 - Optional: block all third-party cookies, HTTPS-only mode, no screenshots in private tabs
 - "Clear browsing data": history, cookies and site data, cache, site permissions
+- Own tracker lists in the blocker extension (`lists/trackers.txt` for Standard, `lists/trackers-strict.txt` for Strict) on top of Gecko's built-in protection
 - No network anonymisation features (proxy / VPN) yet
 
 ### Not done yet (intentionally)

@@ -48,10 +48,29 @@ class PrivacySettings(context: Context) {
     /** Set by the application: re-applies the settings to the running engine. */
     var onChanged: (() -> Unit)? = null
 
+    /** Set by the view model: tracking protection was switched on / off (it is a per-session setting). */
+    var onTrackingProtectionToggled: ((enabled: Boolean) -> Unit)? = null
+
+    /** Set by the view model: the level of our own tracker blocking changed (0 off, 1 standard, 2 strict). */
+    var onTrackerLevelChanged: ((level: Int) -> Unit)? = null
+
+    /** True when tracking protection is active (Standard or Strict). */
+    val trackingProtectionEnabled: Boolean get() = trackingLevel != TrackingLevel.OFF
+
+    /** Level of the tracker lists used by our own blocker. */
+    val trackerBlockLevel: Int
+        get() = when (trackingLevel) {
+            TrackingLevel.OFF -> 0
+            TrackingLevel.STANDARD -> 1
+            TrackingLevel.STRICT -> 2
+        }
+
     fun updateTrackingLevel(level: TrackingLevel) {
         trackingLevel = level
         prefs.edit().putString(KEY_TRACKING, level.name).apply()
         onChanged?.invoke()
+        onTrackingProtectionToggled?.invoke(trackingProtectionEnabled)
+        onTrackerLevelChanged?.invoke(trackerBlockLevel)
     }
 
     fun updateBlockThirdPartyCookies(value: Boolean) {

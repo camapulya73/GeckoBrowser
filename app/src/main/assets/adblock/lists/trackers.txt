@@ -1,0 +1,77 @@
+! GeckoBrowser blocker - tracker list, level "Standard".
+! Analytics, tracking pixels, audience-data and attribution services.
+! Same formats as domains.txt: a domain also covers all of its subdomains.
+
+! --- Analytics / measurement ---
+google-analytics.com
+analytics.google.com
+app-measurement.com
+scorecardresearch.com
+quantserve.com
+chartbeat.com
+chartbeat.net
+hotjar.com
+hotjar.io
+mouseflow.com
+fullstory.com
+crazyegg.com
+luckyorange.com
+clarity.ms
+cdn.segment.com
+api.segment.io
+api.mixpanel.com
+cdn.mxpnl.com
+api.amplitude.com
+cdn.amplitude.com
+heapanalytics.com
+heap.io
+optimizely.com
+nr-data.net
+js-agent.newrelic.com
+analytics.yahoo.com
+statcounter.com
+matomo.cloud
+piwik.pro
+
+! --- Advertising-platform pixels ---
+bat.bing.com
+analytics.tiktok.com
+snap.licdn.com
+px.ads.linkedin.com
+analytics.twitter.com
+sc-static.net
+tr.snapchat.com
+ct.pinterest.com
+
+! --- Audience data / identity graphs ---
+demdex.net
+omtrdc.net
+2o7.net
+everesttech.net
+adobedtm.com
+bluekai.com
+krxd.net
+exelator.com
+rlcdn.com
+tapad.com
+liveramp.com
+agkn.com
+semasio.net
+pippio.com
+bounceexchange.com
+eyeota.net
+crwdcntrl.net
+
+! --- Mobile attribution ---
+appsflyer.com
+app.adjust.com
+branch.io
+
+! --- Russian-language counters ---
+mc.yandex.ru
+mc.yandex.com
+counter.yadro.ru
+top-fwz1.mail.ru
+top.mail.ru
+counter.rambler.ru
+top100.rambler.ru

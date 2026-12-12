@@ -1,0 +1,29 @@
+! GeckoBrowser blocker - extra trackers, level "Strict".
+! Social widgets, tag managers, session recording. A few sites may stop working.
+
+! --- Tag managers / experiments ---
+googletagmanager.com
+googleoptimize.com
+vwo.com
+visualwebsiteoptimizer.com
+
+! --- Social network widgets and trackers ---
+connect.facebook.net
+staticxx.facebook.com
+platform.twitter.com
+platform.linkedin.com
+platform.instagram.com
+assets.pinterest.com
+widgets.pinterest.com
+addthis.com
+sharethis.com
+addtoany.com
+
+! --- Session recording ---
+smartlook.com
+logrocket.com
+inspectlet.com
+sessioncam.com
+contentsquare.net
+clicktale.net
+glassboxdigital.io

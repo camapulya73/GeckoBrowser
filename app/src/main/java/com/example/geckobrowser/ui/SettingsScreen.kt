@@ -65,14 +65,14 @@ fun SettingsScreen(
                 level = TrackingLevel.STANDARD,
                 current = privacy.trackingLevel,
                 title = "Standard (recommended)",
-                description = "Blocks known trackers, social media trackers and cross-site tracking cookies.",
+                description = "Blocks well-known trackers (analytics, tracking pixels, audience data) and cross-site tracking cookies.",
                 onSelect = privacy::updateTrackingLevel,
             )
             TrackingOption(
                 level = TrackingLevel.STRICT,
                 current = privacy.trackingLevel,
                 title = "Strict",
-                description = "Also blocks tracking content, cryptominers and fingerprinting scripts, and randomises data used for fingerprinting. A few sites may break.",
+                description = "Also blocks tag managers, social media widgets and session recording, and randomises data used for fingerprinting. A few sites may break.",
                 onSelect = privacy::updateTrackingLevel,
             )
             TrackingOption(

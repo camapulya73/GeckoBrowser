@@ -55,6 +55,11 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
+        // Tracking protection is a per-session switch: keep open tabs in sync with the setting
+        privacy.onTrackingProtectionToggled = { enabled -> tabs.forEach { it.setTrackingProtection(enabled) } }
+        // Our own tracker blocking (extension) follows the same level
+        adBlocker.updateTrackerLevel(privacy.trackerBlockLevel)
+        privacy.onTrackerLevelChanged = { level -> adBlocker.updateTrackerLevel(level) }
         restoreTabs()
         refreshBookmarks()
         adBlocker.install(runtime) { tabs.forEach(adBlocker::attach) }
@@ -73,7 +78,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         saved.forEach { st ->
-            val tab = TabState(UUID.randomUUID().toString(), runtime, st.url, isPrivate = false)
+            val tab = TabState(
+                UUID.randomUUID().toString(), runtime, st.url, isPrivate = false,
+                trackingProtection = privacy.trackingProtectionEnabled,
+            )
             register(tab)
             tabs.add(tab)
             if (st.selected) selectedId = tab.id
@@ -82,7 +90,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun newTab(url: String = START_PAGE, private: Boolean = false): TabState {
-        val tab = TabState(UUID.randomUUID().toString(), runtime, url, private)
+        val tab = TabState(
+            UUID.randomUUID().toString(), runtime, url, private,
+            trackingProtection = privacy.trackingProtectionEnabled,
+        )
         register(tab)
         tabs.add(tab)
         selectedId = tab.id
@@ -115,6 +126,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             initialUrl = uri,
             isPrivate = parent.isPrivate,
             openImmediately = false,
+            trackingProtection = privacy.trackingProtectionEnabled,
         )
         register(child)
         val parentIndex = tabs.indexOf(parent)

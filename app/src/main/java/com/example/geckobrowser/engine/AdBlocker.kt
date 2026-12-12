@@ -29,6 +29,9 @@ class AdBlocker(context: Context) {
     var allowlist by mutableStateOf(prefs.getStringSet(KEY_ALLOWLIST, emptySet())?.toSet().orEmpty())
         private set
 
+    /** Tracker lists used by the extension: 0 off, 1 standard, 2 strict (follows the tracking protection level). */
+    private var trackerLevel = 1
+
     private var extension: WebExtension? = null
     private var port: WebExtension.Port? = null
 
@@ -98,6 +101,11 @@ class AdBlocker(context: Context) {
         pushConfig()
     }
 
+    fun updateTrackerLevel(level: Int) {
+        trackerLevel = level
+        pushConfig()
+    }
+
     fun isSiteAllowlisted(host: String): Boolean {
         val h = normalize(host)
         return h.isNotEmpty() && allowlist.any { h == it || h.endsWith(".$it") }
@@ -125,6 +133,7 @@ class AdBlocker(context: Context) {
                 JSONObject()
                     .put("type", "config")
                     .put("enabled", enabled)
+                    .put("trackerLevel", trackerLevel)
                     .put("allowlist", JSONArray(allowlist.toList()))
             )
         } catch (e: Exception) {
